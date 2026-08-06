@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { deleteGameFormAction } from "@/lib/games-actions";
 import { getGameById } from "@/lib/games-repo";
 
 type PageProps = {
@@ -31,6 +33,22 @@ export default async function GamePage({ params }: PageProps) {
             className="h-40 w-64 rounded object-cover"
           />
         ))}
+      </div>
+      <div className="flex gap-4">
+        <Link
+          href={`/games/${game.id}/edit`}
+          className="rounded border border-zinc-300 px-4 py-2 text-sm hover:border-zinc-400"
+        >
+          Edit
+        </Link>
+        <form action={deleteGameFormAction.bind(null, game.id)}>
+          <button
+            type="submit"
+            className="rounded border border-red-300 px-4 py-2 text-sm text-red-700 hover:bg-red-50"
+          >
+            Delete
+          </button>
+        </form>
       </div>
     </main>
   );
