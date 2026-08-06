@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ReviewSection } from "@/components/review-section";
 import { deleteGameFormAction } from "@/lib/games-actions";
 import { getGameById } from "@/lib/games-repo";
+import { listReviewsByGame } from "@/lib/reviews-repo";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -14,6 +16,8 @@ export default async function GamePage({ params }: PageProps) {
   if (!game) {
     notFound();
   }
+
+  const reviews = listReviewsByGame(game.id);
 
   return (
     <main className="flex min-h-screen flex-col items-center gap-6 p-16">
@@ -50,6 +54,7 @@ export default async function GamePage({ params }: PageProps) {
           </button>
         </form>
       </div>
+      <ReviewSection gameId={game.id} reviews={reviews} />
     </main>
   );
 }
