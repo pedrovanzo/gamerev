@@ -33,3 +33,9 @@ The author of a Review with no User behind it, identified only by a
 generated handle (`anonymous-XXXXXX`). Once created, an Anonymous
 Reviewer's Review can never be edited or deleted by anyone.
 _Avoid_: Guest user, guest account
+
+**Overall Verdict**:
+A Game's aggregate reception, computed by averaging its Reviews' Scores
+and mapping the result through the same five-tier Score scale. Distinct
+from any single Review's Score.
+_Avoid_: Rating, overall score (ambiguous with Score itself)
