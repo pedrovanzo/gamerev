@@ -25,3 +25,8 @@ export function canModifyReview(review: Review, currentUserId: string | null): b
   if (review.userId === null) return false;
   return review.userId === currentUserId;
 }
+
+export function generateAnonymousHandle(): string {
+  const digits = String(Math.floor(Math.random() * 1_000_000)).padStart(6, "0");
+  return `anonymous-${digits}`;
+}

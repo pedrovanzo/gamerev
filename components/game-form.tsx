@@ -1,11 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { STATIC_EXPORT } from "@/lib/build-flags";
+import { parseGameForm } from "@/lib/game-form-parse";
+import { createGame, updateGame } from "@/lib/games-client-store";
 
 type GameFormValues = {
   title: string;
@@ -15,14 +19,16 @@ type GameFormValues = {
 };
 
 type GameFormProps = {
-  action: (formData: FormData) => void | Promise<void>;
+  action?: (formData: FormData) => void | Promise<void>;
+  gameId?: string;
   defaultValues?: GameFormValues;
   submitLabel: string;
 };
 
 type ImageRow = { key: string; value: string };
 
-export function GameForm({ action, defaultValues, submitLabel }: GameFormProps) {
+export function GameForm({ action, gameId, defaultValues, submitLabel }: GameFormProps) {
+  const router = useRouter();
   const [imageRows, setImageRows] = useState<ImageRow[]>(() => {
     const initialValues =
       defaultValues && defaultValues.inGameImages.length > 0
@@ -34,8 +40,24 @@ export function GameForm({ action, defaultValues, submitLabel }: GameFormProps) 
     }));
   });
 
+  async function handleSubmit(formData: FormData) {
+    if (!STATIC_EXPORT) {
+      await action?.(formData);
+      return;
+    }
+
+    const input = parseGameForm(formData);
+    if (gameId) {
+      updateGame(gameId, input);
+      router.push(`/games/${gameId}`);
+    } else {
+      const game = createGame(input);
+      router.push(`/games/${game.id}`);
+    }
+  }
+
   return (
-    <form action={action} className="flex w-full max-w-md flex-col gap-4">
+    <form action={handleSubmit} className="flex w-full max-w-md flex-col gap-4">
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="title">Title</Label>
         <Input id="title" type="text" name="title" defaultValue={defaultValues?.title} required />

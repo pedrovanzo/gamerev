@@ -1,17 +1,21 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faPencil, faTrash } from "@fortawesome/free-solid-svg-icons";
+import { faPencil } from "@fortawesome/free-solid-svg-icons";
 import { Button } from "@/components/ui/button";
+import { DeleteGameButton } from "@/components/delete-game-button";
 import { ReviewSection } from "@/components/review-section";
-import { deleteGameFormAction } from "@/lib/games-actions";
-import { getGameById } from "@/lib/games-repo";
+import { getGameById, listGames } from "@/lib/games-repo";
 import { listReviewsByGame } from "@/lib/reviews-repo";
 import { listUsers } from "@/lib/users-repo";
 
 type PageProps = {
   params: Promise<{ id: string }>;
 };
+
+export async function generateStaticParams() {
+  return listGames().map((game) => ({ id: game.id }));
+}
 
 export default async function GamePage({ params }: PageProps) {
   const { id } = await params;
@@ -50,12 +54,7 @@ export default async function GamePage({ params }: PageProps) {
             Edit
           </Link>
         </Button>
-        <form action={deleteGameFormAction.bind(null, game.id)}>
-          <Button type="submit" variant="destructive">
-            <FontAwesomeIcon icon={faTrash} />
-            Delete
-          </Button>
-        </form>
+        <DeleteGameButton gameId={game.id} />
       </div>
       <ReviewSection gameId={game.id} reviews={reviews} users={users} />
     </main>

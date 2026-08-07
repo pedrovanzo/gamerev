@@ -19,27 +19,18 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useSession } from "@/components/session-context";
-import { createReviewAction, updateReviewAction } from "@/lib/reviews-actions";
 import { SCORE_LABELS, type Review } from "@/lib/review-helpers";
 
 type ReviewModalProps = {
-  gameId: string;
   review: Review | null;
   open: boolean;
   onClose: () => void;
+  onSubmit: (formData: FormData, review: Review | null) => void | Promise<void>;
 };
 
-export function ReviewModal({ gameId, review, open, onClose }: ReviewModalProps) {
-  const { currentUser } = useSession();
-  const currentUserId = currentUser?.id ?? null;
-
+export function ReviewModal({ review, open, onClose, onSubmit }: ReviewModalProps) {
   async function handleSubmit(formData: FormData) {
-    if (review) {
-      await updateReviewAction(review.id, gameId, currentUserId, formData);
-    } else {
-      await createReviewAction(gameId, currentUserId, formData);
-    }
+    await onSubmit(formData, review);
     onClose();
   }
 
