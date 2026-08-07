@@ -13,6 +13,9 @@
 # testing
 /coverage
 
+# local dev data (JSON-file backed repositories)
+/data
+
 # next.js
 /.next/
 /out/

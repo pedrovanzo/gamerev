@@ -1,11 +1,22 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as ReviewsRepo from "./reviews-repo";
 
 let repo: typeof ReviewsRepo;
+let dataDir: string;
 
 beforeEach(async () => {
+  dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "gamerev-reviews-"));
+  process.env.GAMEREV_DATA_DIR = dataDir;
   vi.resetModules();
   repo = await import("./reviews-repo");
+});
+
+afterEach(() => {
+  delete process.env.GAMEREV_DATA_DIR;
+  fs.rmSync(dataDir, { recursive: true, force: true });
 });
 
 describe("getScoreLabel", () => {
@@ -88,5 +99,20 @@ describe("deleteReview", () => {
 
   it("returns false for an unknown id", () => {
     expect(repo.deleteReview("does-not-exist")).toBe(false);
+  });
+});
+
+describe("persistence", () => {
+  it("persists writes to disk so a fresh module import sees them", async () => {
+    repo.createReview({
+      gameId: "3",
+      score: 4,
+      body: "Genuinely relaxing exploration game.",
+    });
+
+    vi.resetModules();
+    const reloaded: typeof ReviewsRepo = await import("./reviews-repo");
+
+    expect(reloaded.listReviewsByGame("3")).toHaveLength(1);
   });
 });

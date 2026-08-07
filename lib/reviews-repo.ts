@@ -1,3 +1,5 @@
+import { readEntities, writeEntities } from "./json-store";
+
 export type Review = {
   id: string;
   gameId: string;
@@ -15,6 +17,8 @@ export type NewReview = {
 };
 
 export type ReviewPatch = Partial<Pick<Review, "score" | "body">>;
+
+const DATA_FILE = "reviews.json";
 
 const PLACEHOLDER_AUTHOR = "Anonymous";
 
@@ -60,21 +64,28 @@ const seedReviews: Review[] = [
   },
 ];
 
-const reviews: Review[] = seedReviews.map((review) => ({ ...review }));
-let nextId = reviews.length + 1;
+function readReviews(): Review[] {
+  return readEntities<Review>(DATA_FILE, seedReviews);
+}
+
+function nextIdFor(reviews: Review[]): string {
+  const maxId = reviews.reduce((max, review) => Math.max(max, Number(review.id) || 0), 0);
+  return String(maxId + 1);
+}
 
 export function listReviewsByGame(gameId: string): Review[] {
-  return reviews.filter((review) => review.gameId === gameId);
+  return readReviews().filter((review) => review.gameId === gameId);
 }
 
 export function getReviewById(id: string): Review | undefined {
-  return reviews.find((review) => review.id === id);
+  return readReviews().find((review) => review.id === id);
 }
 
 export function createReview(input: NewReview): Review {
+  const reviews = readReviews();
   const now = new Date().toISOString();
   const review: Review = {
-    id: String(nextId++),
+    id: nextIdFor(reviews),
     gameId: input.gameId,
     author: PLACEHOLDER_AUTHOR,
     score: input.score,
@@ -83,10 +94,12 @@ export function createReview(input: NewReview): Review {
     modifiedAt: now,
   };
   reviews.push(review);
+  writeEntities(DATA_FILE, reviews);
   return review;
 }
 
 export function updateReview(id: string, patch: ReviewPatch): Review | undefined {
+  const reviews = readReviews();
   const index = reviews.findIndex((review) => review.id === id);
   if (index === -1) return undefined;
 
@@ -96,13 +109,16 @@ export function updateReview(id: string, patch: ReviewPatch): Review | undefined
     modifiedAt: new Date().toISOString(),
   };
   reviews[index] = updated;
+  writeEntities(DATA_FILE, reviews);
   return updated;
 }
 
 export function deleteReview(id: string): boolean {
+  const reviews = readReviews();
   const index = reviews.findIndex((review) => review.id === id);
   if (index === -1) return false;
 
   reviews.splice(index, 1);
+  writeEntities(DATA_FILE, reviews);
   return true;
 }
