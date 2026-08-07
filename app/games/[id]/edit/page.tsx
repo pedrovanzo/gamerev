@@ -1,11 +1,15 @@
 import { notFound } from "next/navigation";
 import { GameForm } from "@/components/game-form";
 import { updateGameFormAction } from "@/lib/games-actions";
-import { getGameById } from "@/lib/games-repo";
+import { getGameById, listGames } from "@/lib/games-repo";
 
 type PageProps = {
   params: Promise<{ id: string }>;
 };
+
+export async function generateStaticParams() {
+  return listGames().map((game) => ({ id: game.id }));
+}
 
 export default async function EditGamePage({ params }: PageProps) {
   const { id } = await params;
