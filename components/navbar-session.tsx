@@ -1,6 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faRightFromBracket, faRightToBracket } from "@fortawesome/free-solid-svg-icons";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useSession } from "@/components/session-context";
 
 export function NavbarSession() {
@@ -8,27 +20,34 @@ export function NavbarSession() {
 
   if (!currentUser) {
     return (
-      <Link href="/login" className="text-sm text-zinc-600 hover:text-zinc-900">
-        Log in
-      </Link>
+      <Button variant="ghost" size="sm" asChild>
+        <Link href="/login">
+          <FontAwesomeIcon icon={faRightToBracket} />
+          Log in
+        </Link>
+      </Button>
     );
   }
 
   return (
-    <div className="flex items-center gap-2">
-      <img
-        src={currentUser.avatarURL}
-        alt=""
-        className="h-6 w-6 rounded-full"
-      />
-      <span className="text-sm font-medium">{currentUser.name}</span>
-      <button
-        type="button"
-        onClick={logout}
-        className="text-sm text-zinc-600 hover:text-zinc-900"
-      >
-        Log out
-      </button>
-    </div>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="sm">
+          <Avatar size="sm">
+            <AvatarImage src={currentUser.avatarURL} alt="" />
+            <AvatarFallback>{currentUser.name.slice(0, 1)}</AvatarFallback>
+          </Avatar>
+          {currentUser.name}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuLabel>{currentUser.name}</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={logout}>
+          <FontAwesomeIcon icon={faRightFromBracket} />
+          Log out
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

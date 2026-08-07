@@ -1,15 +1,8 @@
 import { readEntities, writeEntities } from "./json-store";
+import { canModifyReview, getScoreLabel, SCORE_LABELS, type Review } from "./review-helpers";
 
-export type Review = {
-  id: string;
-  gameId: string;
-  userId: string | null;
-  anonymousHandle?: string;
-  score: number;
-  body: string;
-  createdAt: string;
-  modifiedAt: string;
-};
+export { canModifyReview, getScoreLabel, SCORE_LABELS };
+export type { Review };
 
 export type NewReview = {
   gameId: string;
@@ -22,26 +15,9 @@ export type ReviewPatch = Partial<Pick<Review, "score" | "body">>;
 
 const DATA_FILE = "reviews.json";
 
-export const SCORE_LABELS: Record<number, string> = {
-  1: "Very Negative",
-  2: "Negative",
-  3: "Mixed",
-  4: "Positive",
-  5: "Very Positive",
-};
-
-export function getScoreLabel(score: number): string {
-  return SCORE_LABELS[score] ?? "Unknown";
-}
-
 function generateAnonymousHandle(): string {
   const digits = String(Math.floor(Math.random() * 1_000_000)).padStart(6, "0");
   return `anonymous-${digits}`;
-}
-
-export function canModifyReview(review: Review, currentUserId: string | null): boolean {
-  if (review.userId === null) return false;
-  return review.userId === currentUserId;
 }
 
 const seedReviews: Review[] = [

@@ -2,6 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/components/session-context";
 import type { User } from "@/lib/users-repo";
 
@@ -25,22 +29,42 @@ export function LoginPicker({ users }: LoginPickerProps) {
 
   return (
     <ul className="flex w-full max-w-md flex-col gap-3">
-      {users.map((user) => (
-        <li key={user.id}>
-          <button
-            type="button"
-            onClick={() => handleSelect(user)}
-            disabled={pendingUserId !== null}
-            className="flex w-full items-center gap-3 rounded border border-zinc-300 px-4 py-3 text-left hover:border-zinc-400 disabled:opacity-50"
-          >
-            <img src={user.avatarURL} alt="" className="h-10 w-10 rounded-full" />
-            <span className="font-medium">{user.name}</span>
-            {pendingUserId === user.id && (
-              <span className="ml-auto text-xs text-zinc-500">Logging in…</span>
-            )}
-          </button>
-        </li>
-      ))}
+      {users.map((user) => {
+        const isPending = pendingUserId === user.id;
+        return (
+          <li key={user.id}>
+            <Card>
+              <CardContent className="flex items-center gap-3">
+                {isPending ? (
+                  <>
+                    <Skeleton className="size-10 rounded-full" />
+                    <div className="flex flex-1 flex-col gap-1.5">
+                      <Skeleton className="h-4 w-28" />
+                      <Skeleton className="h-3 w-20" />
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <Avatar size="lg">
+                      <AvatarImage src={user.avatarURL} alt="" />
+                      <AvatarFallback>{user.name.slice(0, 1)}</AvatarFallback>
+                    </Avatar>
+                    <span className="flex-1 font-medium">{user.name}</span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => handleSelect(user)}
+                      disabled={pendingUserId !== null}
+                    >
+                      Log in
+                    </Button>
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          </li>
+        );
+      })}
     </ul>
   );
 }

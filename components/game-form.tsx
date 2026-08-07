@@ -1,6 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 type GameFormValues = {
   title: string;
@@ -31,82 +36,64 @@ export function GameForm({ action, defaultValues, submitLabel }: GameFormProps) 
 
   return (
     <form action={action} className="flex w-full max-w-md flex-col gap-4">
-      <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium">Title</span>
-        <input
-          type="text"
-          name="title"
-          defaultValue={defaultValues?.title}
-          required
-          className="rounded border border-zinc-300 px-3 py-2"
-        />
-      </label>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="title">Title</Label>
+        <Input id="title" type="text" name="title" defaultValue={defaultValues?.title} required />
+      </div>
 
-      <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium">Genre</span>
-        <input
-          type="text"
-          name="genre"
-          defaultValue={defaultValues?.genre}
-          required
-          className="rounded border border-zinc-300 px-3 py-2"
-        />
-      </label>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="genre">Genre</Label>
+        <Input id="genre" type="text" name="genre" defaultValue={defaultValues?.genre} required />
+      </div>
 
-      <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium">Cover image URL</span>
-        <input
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="coverURL">Cover image URL</Label>
+        <Input
+          id="coverURL"
           type="url"
           name="coverURL"
           defaultValue={defaultValues?.coverURL}
           required
-          className="rounded border border-zinc-300 px-3 py-2"
         />
-      </label>
+      </div>
 
       <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium">In-game images</span>
+        <Label>In-game images</Label>
         {imageRows.map((row, index) => (
           <div key={row.key} className="flex gap-2">
-            <input
-              type="url"
-              name="inGameImages"
-              defaultValue={row.value}
-              required
-              className="flex-1 rounded border border-zinc-300 px-3 py-2"
-            />
-            <button
+            <Input type="url" name="inGameImages" defaultValue={row.value} required />
+            <Button
               type="button"
+              variant="outline"
+              size="icon"
+              aria-label="Remove image"
               onClick={() =>
                 setImageRows((rows) => rows.filter((_, i) => i !== index))
               }
               disabled={imageRows.length === 1}
-              className="rounded border border-zinc-300 px-3 py-2 text-sm disabled:opacity-40"
             >
-              Remove
-            </button>
+              <FontAwesomeIcon icon={faTrash} />
+            </Button>
           </div>
         ))}
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
+          className="self-start"
           onClick={() =>
             setImageRows((rows) => [
               ...rows,
               { key: crypto.randomUUID(), value: "" },
             ])
           }
-          className="self-start rounded border border-zinc-300 px-3 py-2 text-sm hover:border-zinc-400"
         >
+          <FontAwesomeIcon icon={faPlus} />
           Add image
-        </button>
+        </Button>
       </div>
 
-      <button
-        type="submit"
-        className="rounded bg-zinc-900 px-4 py-2 text-white hover:bg-zinc-700"
-      >
-        {submitLabel}
-      </button>
+      <Button type="submit">{submitLabel}</Button>
     </form>
   );
 }
