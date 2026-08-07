@@ -3,7 +3,8 @@ import { readEntities, writeEntities } from "./json-store";
 export type Review = {
   id: string;
   gameId: string;
-  author: string;
+  userId: string | null;
+  anonymousHandle?: string;
   score: number;
   body: string;
   createdAt: string;
@@ -14,13 +15,12 @@ export type NewReview = {
   gameId: string;
   score: number;
   body: string;
+  currentUserId?: string | null;
 };
 
 export type ReviewPatch = Partial<Pick<Review, "score" | "body">>;
 
 const DATA_FILE = "reviews.json";
-
-const PLACEHOLDER_AUTHOR = "Anonymous";
 
 export const SCORE_LABELS: Record<number, string> = {
   1: "Very Negative",
@@ -34,11 +34,22 @@ export function getScoreLabel(score: number): string {
   return SCORE_LABELS[score] ?? "Unknown";
 }
 
+function generateAnonymousHandle(): string {
+  const digits = String(Math.floor(Math.random() * 1_000_000)).padStart(6, "0");
+  return `anonymous-${digits}`;
+}
+
+export function canModifyReview(review: Review, currentUserId: string | null): boolean {
+  if (review.userId === null) return false;
+  return review.userId === currentUserId;
+}
+
 const seedReviews: Review[] = [
   {
     id: "1",
     gameId: "1",
-    author: PLACEHOLDER_AUTHOR,
+    userId: null,
+    anonymousHandle: "anonymous-482910",
     score: 5,
     body: "A timeless classic — the time-travel mechanics still hold up.",
     createdAt: "2024-01-10T12:00:00.000Z",
@@ -47,7 +58,8 @@ const seedReviews: Review[] = [
   {
     id: "2",
     gameId: "1",
-    author: PLACEHOLDER_AUTHOR,
+    userId: null,
+    anonymousHandle: "anonymous-118273",
     score: 4,
     body: "Great story, a bit slow in the middle act.",
     createdAt: "2024-02-05T09:30:00.000Z",
@@ -56,7 +68,8 @@ const seedReviews: Review[] = [
   {
     id: "3",
     gameId: "2",
-    author: PLACEHOLDER_AUTHOR,
+    userId: null,
+    anonymousHandle: "anonymous-773455",
     score: 5,
     body: "Tight controls and a beautiful, moody world.",
     createdAt: "2024-03-01T18:15:00.000Z",
@@ -84,10 +97,12 @@ export function getReviewById(id: string): Review | undefined {
 export function createReview(input: NewReview): Review {
   const reviews = readReviews();
   const now = new Date().toISOString();
+  const userId = input.currentUserId ?? null;
   const review: Review = {
     id: nextIdFor(reviews),
     gameId: input.gameId,
-    author: PLACEHOLDER_AUTHOR,
+    userId,
+    ...(userId === null ? { anonymousHandle: generateAnonymousHandle() } : {}),
     score: input.score,
     body: input.body,
     createdAt: now,

@@ -52,7 +52,7 @@ describe("getReviewById", () => {
 });
 
 describe("createReview", () => {
-  it("adds a new review with a generated id and placeholder author", () => {
+  it("adds a new review with a generated id", () => {
     const created = repo.createReview({
       gameId: "3",
       score: 4,
@@ -60,10 +60,78 @@ describe("createReview", () => {
     });
 
     expect(created.id).toBeTruthy();
-    expect(created.author).toBe("Anonymous");
     expect(created.createdAt).toBe(created.modifiedAt);
     expect(repo.listReviewsByGame("3")).toHaveLength(1);
     expect(repo.getReviewById(created.id)).toEqual(created);
+  });
+
+  it("assigns a null userId and a generated anonymous handle when no current user is given", () => {
+    const created = repo.createReview({
+      gameId: "3",
+      score: 4,
+      body: "Genuinely relaxing exploration game.",
+    });
+
+    expect(created.userId).toBeNull();
+    expect(created.anonymousHandle).toMatch(/^anonymous-\d{6}$/);
+  });
+
+  it("stores the current user's id and leaves anonymousHandle unset when logged in", () => {
+    const created = repo.createReview({
+      gameId: "3",
+      score: 4,
+      body: "Genuinely relaxing exploration game.",
+      currentUserId: "2",
+    });
+
+    expect(created.userId).toBe("2");
+    expect(created.anonymousHandle).toBeUndefined();
+  });
+});
+
+describe("canModifyReview", () => {
+  it("returns true when the review's userId matches the current user", () => {
+    const review = repo.createReview({
+      gameId: "3",
+      score: 4,
+      body: "Owned review.",
+      currentUserId: "2",
+    });
+
+    expect(repo.canModifyReview(review, "2")).toBe(true);
+  });
+
+  it("returns false when the review's userId differs from the current user", () => {
+    const review = repo.createReview({
+      gameId: "3",
+      score: 4,
+      body: "Owned review.",
+      currentUserId: "2",
+    });
+
+    expect(repo.canModifyReview(review, "3")).toBe(false);
+  });
+
+  it("returns false for an anonymous review regardless of current user", () => {
+    const review = repo.createReview({
+      gameId: "3",
+      score: 4,
+      body: "Anonymous review.",
+    });
+
+    expect(repo.canModifyReview(review, review.userId)).toBe(false);
+    expect(repo.canModifyReview(review, "2")).toBe(false);
+  });
+
+  it("returns false when the current user is null", () => {
+    const review = repo.createReview({
+      gameId: "3",
+      score: 4,
+      body: "Owned review.",
+      currentUserId: "2",
+    });
+
+    expect(repo.canModifyReview(review, null)).toBe(false);
   });
 });
 

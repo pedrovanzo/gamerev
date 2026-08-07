@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { NavbarSession } from "@/components/navbar-session";
 
 export function Navbar() {
   return (
@@ -12,6 +13,9 @@ export function Navbar() {
       >
         Add Game
       </Link>
+      <div className="ml-auto">
+        <NavbarSession />
+      </div>
     </nav>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSession } from "@/components/session-context";
 import { createReviewAction, updateReviewAction } from "@/lib/reviews-actions";
 import { SCORE_LABELS, type Review } from "@/lib/reviews-repo";
 
@@ -10,11 +11,14 @@ type ReviewModalProps = {
 };
 
 export function ReviewModal({ gameId, review, onClose }: ReviewModalProps) {
+  const { currentUser } = useSession();
+  const currentUserId = currentUser?.id ?? null;
+
   async function handleSubmit(formData: FormData) {
     if (review) {
-      await updateReviewAction(review.id, gameId, formData);
+      await updateReviewAction(review.id, gameId, currentUserId, formData);
     } else {
-      await createReviewAction(gameId, formData);
+      await createReviewAction(gameId, currentUserId, formData);
     }
     onClose();
   }
