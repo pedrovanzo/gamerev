@@ -1,0 +1,28 @@
+import { notFound } from "next/navigation";
+import { GameForm } from "@/components/game-form";
+import { updateGameFormAction } from "@/lib/games-actions";
+import { getGameById } from "@/lib/games-repo";
+
+type PageProps = {
+  params: Promise<{ id: string }>;
+};
+
+export default async function EditGamePage({ params }: PageProps) {
+  const { id } = await params;
+  const game = getGameById(id);
+
+  if (!game) {
+    notFound();
+  }
+
+  return (
+    <main className="flex min-h-screen flex-col items-center gap-6 p-16">
+      <h1 className="text-2xl font-semibold">Edit Game</h1>
+      <GameForm
+        action={updateGameFormAction.bind(null, id)}
+        defaultValues={game}
+        submitLabel="Save Changes"
+      />
+    </main>
+  );
+}
