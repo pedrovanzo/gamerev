@@ -8,6 +8,7 @@ import {
   type GamePatch,
   type NewGame,
 } from "@/lib/games-repo";
+import { parseGameForm } from "@/lib/game-form-parse";
 
 export async function createGameAction(input: NewGame) {
   return createGame(input);
@@ -19,18 +20,6 @@ export async function updateGameAction(id: string, patch: GamePatch) {
 
 export async function deleteGameAction(id: string) {
   return deleteGame(id);
-}
-
-function parseGameForm(formData: FormData): NewGame {
-  return {
-    title: String(formData.get("title") ?? ""),
-    genre: String(formData.get("genre") ?? ""),
-    coverURL: String(formData.get("coverURL") ?? ""),
-    inGameImages: formData
-      .getAll("inGameImages")
-      .map((value) => String(value).trim())
-      .filter((value) => value.length > 0),
-  };
 }
 
 export async function createGameFormAction(formData: FormData) {

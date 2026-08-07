@@ -7,9 +7,8 @@ import {
   deleteReview,
   getReviewById,
   updateReview,
-  type NewReview,
-  type ReviewPatch,
 } from "@/lib/reviews-repo";
+import { parseReviewForm, parseReviewPatch } from "@/lib/review-form-parse";
 
 export async function createReviewAction(
   gameId: string,
@@ -49,24 +48,4 @@ export async function deleteReviewAction(
 
   deleteReview(id);
   revalidatePath(`/games/${gameId}`);
-}
-
-function parseReviewForm(
-  gameId: string,
-  currentUserId: string | null,
-  formData: FormData,
-): NewReview {
-  return {
-    gameId,
-    currentUserId,
-    score: Number(formData.get("score")),
-    body: String(formData.get("body") ?? ""),
-  };
-}
-
-function parseReviewPatch(formData: FormData): ReviewPatch {
-  return {
-    score: Number(formData.get("score")),
-    body: String(formData.get("body") ?? ""),
-  };
 }
