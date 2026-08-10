@@ -87,8 +87,8 @@ export function GameForm({
       updateGame(gameId, input);
       router.push(`/games/${gameId}`);
     } else {
-      const game = createGame(input);
-      router.push(`/games/${game.id}`);
+      createGame(input);
+      router.push("/");
     }
   }
 
