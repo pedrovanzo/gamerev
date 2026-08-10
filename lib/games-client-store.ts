@@ -3,7 +3,27 @@ import type { Game, GamePatch, NewGame } from "./games-repo";
 
 export type { Game, GamePatch, NewGame };
 
-let games: Game[] = seedGames.map((game) => ({ ...game }));
+const STORAGE_KEY = "gamerev:games";
+
+function loadGames(): Game[] {
+  if (typeof localStorage === "undefined") {
+    return seedGames.map((game) => ({ ...game }));
+  }
+
+  const stored = localStorage.getItem(STORAGE_KEY);
+  if (!stored) {
+    return seedGames.map((game) => ({ ...game }));
+  }
+
+  return JSON.parse(stored) as Game[];
+}
+
+function saveGames(list: Game[]): void {
+  if (typeof localStorage === "undefined") return;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+}
+
+let games: Game[] = loadGames();
 
 function nextIdFor(list: Game[]): string {
   const maxId = list.reduce((max, game) => Math.max(max, Number(game.id) || 0), 0);
@@ -21,6 +41,7 @@ export function getGameById(id: string): Game | undefined {
 export function createGame(input: NewGame): Game {
   const game: Game = { id: nextIdFor(games), ...input };
   games = [...games, game];
+  saveGames(games);
   return game;
 }
 
@@ -30,6 +51,7 @@ export function updateGame(id: string, patch: GamePatch): Game | undefined {
 
   const updated = { ...games[index], ...patch };
   games = games.map((game, i) => (i === index ? updated : game));
+  saveGames(games);
   return updated;
 }
 
@@ -38,5 +60,6 @@ export function deleteGame(id: string): boolean {
   if (index === -1) return false;
 
   games = games.filter((game) => game.id !== id);
+  saveGames(games);
   return true;
 }

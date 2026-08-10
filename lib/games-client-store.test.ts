@@ -7,6 +7,7 @@ const SEED_GAME_COUNT = 50;
 let store: typeof GamesClientStore;
 
 beforeEach(async () => {
+  localStorage.clear();
   vi.resetModules();
   store = await import("./games-client-store");
 });
@@ -71,5 +72,22 @@ describe("deleteGame", () => {
 
   it("returns false for an unknown id", () => {
     expect(store.deleteGame("does-not-exist")).toBe(false);
+  });
+});
+
+describe("persistence", () => {
+  it("persists writes to localStorage so a fresh module import sees them", async () => {
+    store.createGame({
+      title: "Test Game",
+      genre: "Platformer",
+      coverURL: "https://cdn.cloudflare.steamstatic.com/steam/apps/504230/library_600x900.jpg",
+      inGameImages: ["https://cdn.cloudflare.steamstatic.com/steam/apps/504230/header.jpg"],
+    });
+
+    vi.resetModules();
+    const reloaded: typeof GamesClientStore = await import("./games-client-store");
+
+    expect(reloaded.listGames()).toHaveLength(SEED_GAME_COUNT + 1);
+    expect(reloaded.listGames().map((game) => game.title)).toContain("Test Game");
   });
 });
