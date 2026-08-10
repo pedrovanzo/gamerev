@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as ReviewsClientStore from "./reviews-client-store";
+import { seedGames } from "./games-seed";
 
 let store: typeof ReviewsClientStore;
 
@@ -21,18 +22,24 @@ describe("getScoreLabel", () => {
 describe("listReviewsByGame", () => {
   it("returns only reviews belonging to the given game", () => {
     const reviews = store.listReviewsByGame("1");
-    expect(reviews).toHaveLength(2);
+    expect(reviews).toHaveLength(3);
     expect(reviews.every((review) => review.gameId === "1")).toBe(true);
   });
 
   it("returns an empty array for a game with no reviews", () => {
-    expect(store.listReviewsByGame("3")).toEqual([]);
+    expect(store.listReviewsByGame("does-not-exist")).toEqual([]);
+  });
+
+  it("returns exactly 3 seed reviews for every one of the 50 seeded games", () => {
+    for (const game of seedGames) {
+      expect(store.listReviewsByGame(game.id)).toHaveLength(3);
+    }
   });
 });
 
 describe("getReviewById", () => {
   it("returns the matching review", () => {
-    expect(store.getReviewById("1")?.body).toContain("time-travel");
+    expect(store.getReviewById("1")?.gameId).toBe("1");
   });
 
   it("returns undefined for an unknown id", () => {
@@ -42,15 +49,17 @@ describe("getReviewById", () => {
 
 describe("createReview", () => {
   it("adds a new review with a generated id", () => {
+    const before = store.listReviewsByGame("3").length;
+
     const created = store.createReview({
       gameId: "3",
       score: 4,
-      body: "Genuinely relaxing exploration game.",
+      body: "Genuinely enjoyed this one.",
     });
 
     expect(created.id).toBeTruthy();
     expect(created.createdAt).toBe(created.modifiedAt);
-    expect(store.listReviewsByGame("3")).toHaveLength(1);
+    expect(store.listReviewsByGame("3")).toHaveLength(before + 1);
     expect(store.getReviewById(created.id)).toEqual(created);
   });
 
@@ -58,7 +67,7 @@ describe("createReview", () => {
     const created = store.createReview({
       gameId: "3",
       score: 4,
-      body: "Genuinely relaxing exploration game.",
+      body: "Genuinely enjoyed this one.",
     });
 
     expect(created.userId).toBeNull();
@@ -69,7 +78,7 @@ describe("createReview", () => {
     const created = store.createReview({
       gameId: "3",
       score: 4,
-      body: "Genuinely relaxing exploration game.",
+      body: "Genuinely enjoyed this one.",
       currentUserId: "2",
     });
 
@@ -149,9 +158,11 @@ describe("updateReview", () => {
 
 describe("deleteReview", () => {
   it("removes an existing review", () => {
+    const before = store.listReviewsByGame("1").length;
+
     expect(store.deleteReview("1")).toBe(true);
     expect(store.getReviewById("1")).toBeUndefined();
-    expect(store.listReviewsByGame("1")).toHaveLength(1);
+    expect(store.listReviewsByGame("1")).toHaveLength(before - 1);
   });
 
   it("returns false for an unknown id", () => {

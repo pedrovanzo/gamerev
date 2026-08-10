@@ -3,6 +3,9 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as GamesRepo from "./games-repo";
+import { GENRES } from "./genres";
+
+const SEED_GAME_COUNT = 50;
 
 let repo: typeof GamesRepo;
 let dataDir: string;
@@ -20,19 +23,21 @@ afterEach(() => {
 });
 
 describe("listGames", () => {
-  it("returns all seeded games", () => {
+  it("returns all 50 seeded games", () => {
+    expect(repo.listGames()).toHaveLength(SEED_GAME_COUNT);
+  });
+
+  it("gives every game a genre from the fixed genre list", () => {
     const games = repo.listGames();
-    expect(games.map((game) => game.title)).toEqual([
-      "Chrono Trigger",
-      "Hollow Knight",
-      "Outer Wilds",
-    ]);
+    expect(games.every((game) => GENRES.includes(game.genre as (typeof GENRES)[number]))).toBe(
+      true,
+    );
   });
 });
 
 describe("getGameById", () => {
   it("returns the matching game", () => {
-    expect(repo.getGameById("1")?.title).toBe("Chrono Trigger");
+    expect(repo.getGameById("1")?.title).toBe("Devil May Cry 5");
   });
 
   it("returns undefined for an unknown id", () => {
@@ -43,14 +48,14 @@ describe("getGameById", () => {
 describe("createGame", () => {
   it("adds a new game and returns it with a generated id", () => {
     const created = repo.createGame({
-      title: "Celeste",
+      title: "Test Game",
       genre: "Platformer",
-      coverURL: "https://picsum.photos/seed/celeste/400/600",
-      inGameImages: ["https://picsum.photos/seed/celeste-1/800/450"],
+      coverURL: "https://cdn.cloudflare.steamstatic.com/steam/apps/504230/library_600x900.jpg",
+      inGameImages: ["https://cdn.cloudflare.steamstatic.com/steam/apps/504230/header.jpg"],
     });
 
     expect(created.id).toBeTruthy();
-    expect(repo.listGames()).toHaveLength(4);
+    expect(repo.listGames()).toHaveLength(SEED_GAME_COUNT + 1);
     expect(repo.getGameById(created.id)).toEqual(created);
   });
 });
@@ -72,7 +77,7 @@ describe("deleteGame", () => {
   it("removes an existing game", () => {
     expect(repo.deleteGame("1")).toBe(true);
     expect(repo.getGameById("1")).toBeUndefined();
-    expect(repo.listGames()).toHaveLength(2);
+    expect(repo.listGames()).toHaveLength(SEED_GAME_COUNT - 1);
   });
 
   it("returns false for an unknown id", () => {
@@ -83,16 +88,16 @@ describe("deleteGame", () => {
 describe("persistence", () => {
   it("persists writes to disk so a fresh module import sees them", async () => {
     repo.createGame({
-      title: "Celeste",
+      title: "Test Game",
       genre: "Platformer",
-      coverURL: "https://picsum.photos/seed/celeste/400/600",
-      inGameImages: ["https://picsum.photos/seed/celeste-1/800/450"],
+      coverURL: "https://cdn.cloudflare.steamstatic.com/steam/apps/504230/library_600x900.jpg",
+      inGameImages: ["https://cdn.cloudflare.steamstatic.com/steam/apps/504230/header.jpg"],
     });
 
     vi.resetModules();
     const reloaded: typeof GamesRepo = await import("./games-repo");
 
-    expect(reloaded.listGames()).toHaveLength(4);
-    expect(reloaded.listGames().map((game) => game.title)).toContain("Celeste");
+    expect(reloaded.listGames()).toHaveLength(SEED_GAME_COUNT + 1);
+    expect(reloaded.listGames().map((game) => game.title)).toContain("Test Game");
   });
 });

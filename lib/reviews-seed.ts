@@ -1,34 +1,74 @@
 import type { Review } from "./review-helpers";
+import { seedGames } from "./games-seed";
 
-export const seedReviews: Review[] = [
-  {
-    id: "1",
-    gameId: "1",
-    userId: null,
-    anonymousHandle: "anonymous-482910",
-    score: 5,
-    body: "A timeless classic — the time-travel mechanics still hold up.",
-    createdAt: "2024-01-10T12:00:00.000Z",
-    modifiedAt: "2024-01-10T12:00:00.000Z",
-  },
-  {
-    id: "2",
-    gameId: "1",
-    userId: null,
-    anonymousHandle: "anonymous-118273",
-    score: 4,
-    body: "Great story, a bit slow in the middle act.",
-    createdAt: "2024-02-05T09:30:00.000Z",
-    modifiedAt: "2024-02-05T09:30:00.000Z",
-  },
-  {
-    id: "3",
-    gameId: "2",
-    userId: null,
-    anonymousHandle: "anonymous-773455",
-    score: 5,
-    body: "Tight controls and a beautiful, moody world.",
-    createdAt: "2024-03-01T18:15:00.000Z",
-    modifiedAt: "2024-03-01T18:15:00.000Z",
-  },
+const BODIES_BY_SCORE: Record<number, string[]> = {
+  5: [
+    "Absolutely phenomenal — one of the best experiences I've had in years.",
+    "Every part of this exceeded my expectations. Can't recommend it enough.",
+    "A masterpiece from start to finish. Already planning a replay.",
+  ],
+  4: [
+    "Really solid overall, with just a few rough edges.",
+    "Great fun, though a couple of systems could use more polish.",
+    "Enjoyed my time with this a lot — minor gripes aside.",
+  ],
+  3: [
+    "Decent, but it doesn't quite stand out from the crowd.",
+    "Has its moments, but also some frustrating parts.",
+    "Mixed bag — good ideas, uneven execution.",
+  ],
+  2: [
+    "Didn't click with me — too many issues got in the way.",
+    "Some interesting ideas buried under bugs and rough design.",
+    "Below expectations; hard to recommend as-is.",
+  ],
+  1: [
+    "Really disappointing, wouldn't recommend.",
+    "Frustrating from start to finish.",
+    "Not worth the time or money, unfortunately.",
+  ],
+};
+
+const SCORE_PATTERNS: number[][] = [
+  [5, 4, 5],
+  [4, 5, 4],
+  [5, 5, 4],
+  [3, 4, 5],
+  [4, 4, 3],
+  [5, 3, 4],
+  [2, 4, 5],
+  [4, 5, 5],
 ];
+
+const BASE_DATE_MS = Date.UTC(2024, 0, 10, 12, 0, 0);
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function buildSeedReviews(): Review[] {
+  const reviews: Review[] = [];
+  let reviewCounter = 0;
+
+  seedGames.forEach((game, gameIndex) => {
+    const pattern = SCORE_PATTERNS[gameIndex % SCORE_PATTERNS.length];
+    pattern.forEach((score, reviewIndex) => {
+      reviewCounter += 1;
+      const bodies = BODIES_BY_SCORE[score];
+      const body = bodies[(gameIndex + reviewIndex) % bodies.length];
+      const timestamp = new Date(BASE_DATE_MS + reviewCounter * DAY_MS).toISOString();
+
+      reviews.push({
+        id: String(reviewCounter),
+        gameId: game.id,
+        userId: null,
+        anonymousHandle: `anonymous-${String(reviewCounter).padStart(6, "0")}`,
+        score,
+        body,
+        createdAt: timestamp,
+        modifiedAt: timestamp,
+      });
+    });
+  });
+
+  return reviews;
+}
+
+export const seedReviews: Review[] = buildSeedReviews();
