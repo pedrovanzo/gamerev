@@ -3,13 +3,22 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
+import { faPlus, faTrash, faWandMagicSparkles } from "@fortawesome/free-solid-svg-icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { STATIC_EXPORT } from "@/lib/build-flags";
+import { generateGame } from "@/lib/game-generator";
 import { parseGameForm } from "@/lib/game-form-parse";
-import { createGame, updateGame } from "@/lib/games-client-store";
+import { createGame, listGames, updateGame } from "@/lib/games-client-store";
+import { GENRES } from "@/lib/genres";
 
 type GameFormValues = {
   title: string;
@@ -23,12 +32,22 @@ type GameFormProps = {
   gameId?: string;
   defaultValues?: GameFormValues;
   submitLabel: string;
+  existingTitles?: string[];
 };
 
 type ImageRow = { key: string; value: string };
 
-export function GameForm({ action, gameId, defaultValues, submitLabel }: GameFormProps) {
+export function GameForm({
+  action,
+  gameId,
+  defaultValues,
+  submitLabel,
+  existingTitles,
+}: GameFormProps) {
   const router = useRouter();
+  const [title, setTitle] = useState(defaultValues?.title ?? "");
+  const [genre, setGenre] = useState(defaultValues?.genre ?? "");
+  const [coverURL, setCoverURL] = useState(defaultValues?.coverURL ?? "");
   const [imageRows, setImageRows] = useState<ImageRow[]>(() => {
     const initialValues =
       defaultValues && defaultValues.inGameImages.length > 0
@@ -39,6 +58,23 @@ export function GameForm({ action, gameId, defaultValues, submitLabel }: GameFor
       value,
     }));
   });
+
+  function handleGenerate() {
+    const currentTitles = STATIC_EXPORT
+      ? listGames().map((game) => game.title)
+      : existingTitles ?? [];
+    const generated = generateGame(currentTitles);
+
+    setTitle(generated.title);
+    setGenre(generated.genre);
+    setCoverURL(generated.coverURL);
+    setImageRows(
+      generated.inGameImages.map((value, index) => ({
+        key: String(index),
+        value,
+      })),
+    );
+  }
 
   async function handleSubmit(formData: FormData) {
     if (!STATIC_EXPORT) {
@@ -58,14 +94,39 @@ export function GameForm({ action, gameId, defaultValues, submitLabel }: GameFor
 
   return (
     <form action={handleSubmit} className="flex w-full max-w-md flex-col gap-4">
+      {!gameId && (
+        <Button type="button" variant="outline" size="sm" className="self-start" onClick={handleGenerate}>
+          <FontAwesomeIcon icon={faWandMagicSparkles} />
+          Generate
+        </Button>
+      )}
+
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="title">Title</Label>
-        <Input id="title" type="text" name="title" defaultValue={defaultValues?.title} required />
+        <Input
+          id="title"
+          type="text"
+          name="title"
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+          required
+        />
       </div>
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="genre">Genre</Label>
-        <Input id="genre" type="text" name="genre" defaultValue={defaultValues?.genre} required />
+        <Select name="genre" value={genre} onValueChange={setGenre} required>
+          <SelectTrigger id="genre" className="w-full">
+            <SelectValue placeholder="Select a genre" />
+          </SelectTrigger>
+          <SelectContent>
+            {GENRES.map((option) => (
+              <SelectItem key={option} value={option}>
+                {option}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -74,7 +135,8 @@ export function GameForm({ action, gameId, defaultValues, submitLabel }: GameFor
           id="coverURL"
           type="url"
           name="coverURL"
-          defaultValue={defaultValues?.coverURL}
+          value={coverURL}
+          onChange={(event) => setCoverURL(event.target.value)}
           required
         />
       </div>
@@ -83,7 +145,17 @@ export function GameForm({ action, gameId, defaultValues, submitLabel }: GameFor
         <Label>In-game images</Label>
         {imageRows.map((row, index) => (
           <div key={row.key} className="flex gap-2">
-            <Input type="url" name="inGameImages" defaultValue={row.value} required />
+            <Input
+              type="url"
+              name="inGameImages"
+              value={row.value}
+              onChange={(event) =>
+                setImageRows((rows) =>
+                  rows.map((r, i) => (i === index ? { ...r, value: event.target.value } : r)),
+                )
+              }
+              required
+            />
             <Button
               type="button"
               variant="outline"

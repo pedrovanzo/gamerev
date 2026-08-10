@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as ReviewsRepo from "./reviews-repo";
+import { seedGames } from "./games-seed";
 
 let repo: typeof ReviewsRepo;
 let dataDir: string;
@@ -32,18 +33,24 @@ describe("getScoreLabel", () => {
 describe("listReviewsByGame", () => {
   it("returns only reviews belonging to the given game", () => {
     const reviews = repo.listReviewsByGame("1");
-    expect(reviews).toHaveLength(2);
+    expect(reviews).toHaveLength(3);
     expect(reviews.every((review) => review.gameId === "1")).toBe(true);
   });
 
   it("returns an empty array for a game with no reviews", () => {
-    expect(repo.listReviewsByGame("3")).toEqual([]);
+    expect(repo.listReviewsByGame("does-not-exist")).toEqual([]);
+  });
+
+  it("returns exactly 3 seed reviews for every one of the 50 seeded games", () => {
+    for (const game of seedGames) {
+      expect(repo.listReviewsByGame(game.id)).toHaveLength(3);
+    }
   });
 });
 
 describe("getReviewById", () => {
   it("returns the matching review", () => {
-    expect(repo.getReviewById("1")?.body).toContain("time-travel");
+    expect(repo.getReviewById("1")?.gameId).toBe("1");
   });
 
   it("returns undefined for an unknown id", () => {
@@ -53,15 +60,17 @@ describe("getReviewById", () => {
 
 describe("createReview", () => {
   it("adds a new review with a generated id", () => {
+    const before = repo.listReviewsByGame("3").length;
+
     const created = repo.createReview({
       gameId: "3",
       score: 4,
-      body: "Genuinely relaxing exploration game.",
+      body: "Genuinely enjoyed this one.",
     });
 
     expect(created.id).toBeTruthy();
     expect(created.createdAt).toBe(created.modifiedAt);
-    expect(repo.listReviewsByGame("3")).toHaveLength(1);
+    expect(repo.listReviewsByGame("3")).toHaveLength(before + 1);
     expect(repo.getReviewById(created.id)).toEqual(created);
   });
 
@@ -69,7 +78,7 @@ describe("createReview", () => {
     const created = repo.createReview({
       gameId: "3",
       score: 4,
-      body: "Genuinely relaxing exploration game.",
+      body: "Genuinely enjoyed this one.",
     });
 
     expect(created.userId).toBeNull();
@@ -80,7 +89,7 @@ describe("createReview", () => {
     const created = repo.createReview({
       gameId: "3",
       score: 4,
-      body: "Genuinely relaxing exploration game.",
+      body: "Genuinely enjoyed this one.",
       currentUserId: "2",
     });
 
@@ -160,9 +169,11 @@ describe("updateReview", () => {
 
 describe("deleteReview", () => {
   it("removes an existing review", () => {
+    const before = repo.listReviewsByGame("1").length;
+
     expect(repo.deleteReview("1")).toBe(true);
     expect(repo.getReviewById("1")).toBeUndefined();
-    expect(repo.listReviewsByGame("1")).toHaveLength(1);
+    expect(repo.listReviewsByGame("1")).toHaveLength(before - 1);
   });
 
   it("returns false for an unknown id", () => {
@@ -172,15 +183,17 @@ describe("deleteReview", () => {
 
 describe("persistence", () => {
   it("persists writes to disk so a fresh module import sees them", async () => {
+    const before = repo.listReviewsByGame("3").length;
+
     repo.createReview({
       gameId: "3",
       score: 4,
-      body: "Genuinely relaxing exploration game.",
+      body: "Genuinely enjoyed this one.",
     });
 
     vi.resetModules();
     const reloaded: typeof ReviewsRepo = await import("./reviews-repo");
 
-    expect(reloaded.listReviewsByGame("3")).toHaveLength(1);
+    expect(reloaded.listReviewsByGame("3")).toHaveLength(before + 1);
   });
 });

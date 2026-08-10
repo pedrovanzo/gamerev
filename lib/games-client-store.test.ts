@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as GamesClientStore from "./games-client-store";
+import { GENRES } from "./genres";
+
+const SEED_GAME_COUNT = 50;
 
 let store: typeof GamesClientStore;
 
@@ -9,19 +12,21 @@ beforeEach(async () => {
 });
 
 describe("listGames", () => {
-  it("returns all seeded games", () => {
+  it("returns all 50 seeded games", () => {
+    expect(store.listGames()).toHaveLength(SEED_GAME_COUNT);
+  });
+
+  it("gives every game a genre from the fixed genre list", () => {
     const games = store.listGames();
-    expect(games.map((game) => game.title)).toEqual([
-      "Chrono Trigger",
-      "Hollow Knight",
-      "Outer Wilds",
-    ]);
+    expect(games.every((game) => GENRES.includes(game.genre as (typeof GENRES)[number]))).toBe(
+      true,
+    );
   });
 });
 
 describe("getGameById", () => {
   it("returns the matching game", () => {
-    expect(store.getGameById("1")?.title).toBe("Chrono Trigger");
+    expect(store.getGameById("1")?.title).toBe("Devil May Cry 5");
   });
 
   it("returns undefined for an unknown id", () => {
@@ -32,14 +37,14 @@ describe("getGameById", () => {
 describe("createGame", () => {
   it("adds a new game and returns it with a generated id", () => {
     const created = store.createGame({
-      title: "Celeste",
+      title: "Test Game",
       genre: "Platformer",
-      coverURL: "https://picsum.photos/seed/celeste/400/600",
-      inGameImages: ["https://picsum.photos/seed/celeste-1/800/450"],
+      coverURL: "https://cdn.cloudflare.steamstatic.com/steam/apps/504230/library_600x900.jpg",
+      inGameImages: ["https://cdn.cloudflare.steamstatic.com/steam/apps/504230/header.jpg"],
     });
 
     expect(created.id).toBeTruthy();
-    expect(store.listGames()).toHaveLength(4);
+    expect(store.listGames()).toHaveLength(SEED_GAME_COUNT + 1);
     expect(store.getGameById(created.id)).toEqual(created);
   });
 });
@@ -61,7 +66,7 @@ describe("deleteGame", () => {
   it("removes an existing game", () => {
     expect(store.deleteGame("1")).toBe(true);
     expect(store.getGameById("1")).toBeUndefined();
-    expect(store.listGames()).toHaveLength(2);
+    expect(store.listGames()).toHaveLength(SEED_GAME_COUNT - 1);
   });
 
   it("returns false for an unknown id", () => {
