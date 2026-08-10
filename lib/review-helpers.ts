@@ -21,6 +21,19 @@ export function getScoreLabel(score: number): string {
   return SCORE_LABELS[score] ?? "Unknown";
 }
 
+export type OverallVerdict = {
+  label: string;
+  reviewCount: number;
+};
+
+export function getOverallVerdict(reviews: Review[]): OverallVerdict {
+  if (reviews.length === 0) {
+    return { label: "No reviews yet", reviewCount: 0 };
+  }
+  const average = reviews.reduce((sum, review) => sum + review.score, 0) / reviews.length;
+  return { label: getScoreLabel(Math.round(average)), reviewCount: reviews.length };
+}
+
 export function canModifyReview(review: Review, currentUserId: string | null): boolean {
   if (review.userId === null) return false;
   return review.userId === currentUserId;
